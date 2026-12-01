@@ -1,5 +1,5 @@
 -- ============================================================================
--- 05_optimizacion_miscelanea.sql - Miscelánea III, Sección 2.2 (Optimización)
+-- 04_indices_optimizacion.sql - Miscelánea III, Sección 2.2 (Optimización)
 -- Ejecutar con el usuario maestro en: centro_deportivo (definida en .env como POSTGRES_DB)
 -- Nota: este script reemplaza como definitivo a 03_datos_masivos.sql para la Sección 2.2.
 -- ============================================================================
