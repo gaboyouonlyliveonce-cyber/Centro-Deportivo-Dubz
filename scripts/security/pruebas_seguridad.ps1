@@ -1,7 +1,7 @@
 <#
  Pruebas de seguridad EN VIVO contra el contenedor postgres, con sesiones reales de
  reporting_user1 (readonly) y app_user1 (readwrite). Cada intento prohibido debe fallar.
- Uso:  powershell -File scripts\pruebas_seguridad.ps1
+ Uso:  powershell -File scripts\security\pruebas_seguridad.ps1
 #>
 $db = 'centro_deportivo'
 function Probar($usuario, $descripcion, $sql) {

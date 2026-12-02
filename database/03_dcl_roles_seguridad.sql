@@ -1,7 +1,7 @@
 -- ============================================================================
--- 04_seguridad_miscelanea.sql  -  Miscelánea III, Sección 1 (Seguridad)
+-- 03_dcl_roles_seguridad.sql  -  Miscelánea III, Sección 1 (Seguridad)
 -- Se ejecuta con el usuario maestro (postgres) sobre la base del proyecto.
--- Es idempotente. Orden en initdb.d: después de 01 (esquema), 02 (seed) y 03 (masivos).
+-- Es idempotente. Orden en initdb.d: después de 01 (esquema), 02 (seed) y 02b (tablespaces).
 --
 -- PROBLEMAS DE SEGURIDAD DETECTADOS EN EL DISEÑO REAL (1.1)
 --   (1) Privilegios heredados del pseudo-rol PUBLIC: cualquier rol nuevo puede CONECTARSE a
@@ -15,7 +15,7 @@
 --       'CONDONADO' (perdonar una deuda) sin dejar rastro de quién, cuándo ni desde dónde.
 --
 -- Las contraseñas de los usuarios de login NO están en este archivo (ver
--- scripts/asignar_passwords.ps1, que las toma de .env).
+-- scripts/security/asignar_passwords.ps1, que las toma de .env).
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
