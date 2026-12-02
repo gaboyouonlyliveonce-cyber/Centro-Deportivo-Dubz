@@ -1,11 +1,11 @@
 <#
  Asigna contraseñas a reporting_user1 y app_user1 tomándolas de .env
  (REPORTING_USER_PASSWORD y APP_USER_PASSWORD). Nunca se escriben en archivos del repo.
- Uso:  powershell -File scripts\security\asignar_passwords.ps1
+ Uso:  powershell -File scripts\asignar_passwords.ps1
 #>
 $ErrorActionPreference = 'Stop'
 $env_ = @{}
-Get-Content (Join-Path $PSScriptRoot '..\..\.env') | Where-Object { $_ -match '^\s*[A-Za-z_][A-Za-z0-9_]*=' } |
+Get-Content (Join-Path $PSScriptRoot '..\.env') | Where-Object { $_ -match '^\s*[A-Za-z_][A-Za-z0-9_]*=' } |
     ForEach-Object { $k, $v = $_ -split '=', 2; $env_[$k.Trim()] = $v.Trim() }
 
 foreach ($par in @(@('reporting_user1', 'REPORTING_USER_PASSWORD'), @('app_user1', 'APP_USER_PASSWORD'))) {

@@ -53,16 +53,3 @@ INSERT INTO bloques_entrenamiento (id_entrenamiento, tipo_bloque, orden_ejecucio
 (1, 'FUERZA',        2, 18, 'Back Squat: 5 series de 5 repeticiones al 75%-80% de 1RM. Descanso de 2 min entre series.', 'Rack, Barra olímpica, Discos'),
 (1, 'AIRE',          3, 12, 'EMOM 12 min: Min 1: 15 cal Remo; Min 2: 40 saltos dobles de cuerda; Min 3: 30 seg plancha.', 'Remoergómetro, Cuerda'),
 (1, 'WOD',           4, 20, 'AMRAP 20 min: 10 Pull ups, 15 Push ups, 20 Sit ups, 25 Air Squats.', 'Barra de dominadas, Colchoneta');
-
-INSERT INTO clases_horarios (id_entrenamiento, dia_semana, hora_inicio, hora_fin, cupo_maximo, activo) VALUES
-(1, 'LUNES',     '07:00', '08:00', 12, TRUE),
-(1, 'MIERCOLES', '18:00', '19:00', 12, TRUE),
-(1, 'VIERNES',   '19:00', '20:00', 12, TRUE)
-ON CONFLICT (id_entrenamiento, dia_semana, hora_inicio) DO NOTHING;
-
-INSERT INTO reservas_asistencias (id_clase_horario, id_cliente, fecha_clase, estado_asistencia) VALUES
-(1, 1, CURRENT_DATE - INTERVAL '7 days', 'ASISTIO'),
-(2, 2, CURRENT_DATE - INTERVAL '6 days', 'ASISTIO'),
-(3, 3, CURRENT_DATE - INTERVAL '5 days', 'ASISTIO'),
-(1, 4, CURRENT_DATE - INTERVAL '4 days', 'ASISTIO')
-ON CONFLICT (id_clase_horario, id_cliente, fecha_clase) DO NOTHING;

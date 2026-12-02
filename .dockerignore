@@ -5,12 +5,5 @@ database/
 docs/
 scripts/
 tablespaces/
-etl/
-ingesta/
-prometheus.yml
 .env
 .git
-*.log
-dubz_creds.json
-ProyectoFinal/
-grafana/
