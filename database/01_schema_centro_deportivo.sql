@@ -134,7 +134,34 @@ CREATE TABLE IF NOT EXISTS bloques_entrenamiento (
     CONSTRAINT uq_entrenamiento_orden UNIQUE (id_entrenamiento, orden_ejecucion)
 );
 
+-- 2.10 Catálogo de clases y horarios semanales impartidos en el centro
+CREATE TABLE IF NOT EXISTS clases_horarios (
+    id_clase_horario SERIAL PRIMARY KEY,
+    id_entrenamiento INT NOT NULL REFERENCES entrenamientos(id_entrenamiento) ON DELETE CASCADE,
+    dia_semana VARCHAR(15) NOT NULL CHECK (dia_semana IN ('LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO')),
+    hora_inicio TIME NOT NULL,
+    hora_fin TIME NOT NULL,
+    cupo_maximo INT NOT NULL CHECK (cupo_maximo BETWEEN 1 AND 30),
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT chk_horario_clase CHECK (hora_fin > hora_inicio),
+    CONSTRAINT uq_entrenamiento_dia_hora UNIQUE (id_entrenamiento, dia_semana, hora_inicio)
+);
+
+-- 2.11 Reservas y asistencia efectiva de los atletas a cada clase
+CREATE TABLE IF NOT EXISTS reservas_asistencias (
+    id_reserva SERIAL PRIMARY KEY,
+    id_clase_horario INT NOT NULL REFERENCES clases_horarios(id_clase_horario) ON DELETE CASCADE,
+    id_cliente INT NOT NULL REFERENCES clientes(id_cliente) ON DELETE CASCADE,
+    fecha_clase DATE NOT NULL,
+    estado_asistencia VARCHAR(15) NOT NULL CHECK (estado_asistencia IN ('RESERVADA', 'ASISTIO', 'INASISTENCIA', 'CANCELADA')),
+    fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_reserva_cliente_fecha UNIQUE (id_clase_horario, id_cliente, fecha_clase)
+);
+
 -- 3. ÍNDICES DE AFINACIÓN (ADMINISTRACIÓN DE BASES DE DATOS)
+CREATE INDEX IF NOT EXISTS idx_clases_horarios_entrenamiento_dia ON clases_horarios(id_entrenamiento, dia_semana);
+CREATE INDEX IF NOT EXISTS idx_reservas_cliente_fecha ON reservas_asistencias(id_cliente, fecha_clase DESC);
+CREATE INDEX IF NOT EXISTS idx_reservas_horario_fecha ON reservas_asistencias(id_clase_horario, fecha_clase DESC);
 CREATE INDEX IF NOT EXISTS idx_membresias_estado_fin ON membresias_clientes(estado, fecha_fin);
 CREATE INDEX IF NOT EXISTS idx_consumos_cliente_estado ON consumos_pendientes(id_cliente, estado_pago);
 CREATE INDEX IF NOT EXISTS idx_historial_marcas_cliente_fecha ON historial_marcas_clientes(id_cliente, fecha_medicion DESC);
@@ -302,3 +329,4 @@ GRANT USAGE, SELECT ON SEQUENCE entrenamientos_id_entrenamiento_seq, bloques_ent
 
 -- Los usuarios cliente tienen acceso ÚNICAMENTE al entrenamiento
 GRANT SELECT ON entrenamientos, bloques_entrenamiento, vw_entrenamiento_completo TO rol_cliente_atleta;
+GRANT SELECT ON clases_horarios, reservas_asistencias TO rol_coach, rol_head_coach, rol_cliente_atleta;
