@@ -1,7 +1,7 @@
 -- ============================================================================
--- scripts/monitoring/optimizacion_explain.sql  -  Miscelánea III, Sección 2 (Optimización)
+-- scripts/optimizacion_explain.sql  -  Miscelánea III, Sección 2 (Optimización)
 -- Ejecutar como usuario maestro:
---   Get-Content scripts\monitoring\optimizacion_explain.sql | docker exec -i postgres psql -U postgres -d centro_deportivo -v ON_ERROR_STOP=1
+--   Get-Content scripts\optimizacion_explain.sql | docker exec -i postgres psql -U postgres -d centro_deportivo -v ON_ERROR_STOP=1
 -- Requiere 03_datos_masivos.sql ya cargado. NO está en ./database para que initdb.d no lo ejecute
 -- (el "antes" debe medirse sin el índice). Es repetible: siempre empieza sin índice.
 -- Cada consulta se ejecuta 3 veces: la 1ª calienta caché; se reporta la 3ª (caché caliente).

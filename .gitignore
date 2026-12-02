@@ -1,26 +1,20 @@
 # Secretos
 .env
-dubz_creds.json
 
 # Datos generados por los contenedores
-pgdata/
 neo4j/data/
 neo4j/logs/
-neo4j/import/
-neo4j/plugins/*.jar
 tablespaces/*
+!tablespaces/.gitkeep
 
 # Jupyter / Python
 .ipynb_checkpoints/
 notebooks/.local/
 notebooks/.npm/
-notebooks/.jupyter/
 
 # Salidas generadas por los ETL (Parquet / lakehouse local)
 data_lake/*
 !data_lake/.gitkeep
-ingesta/entrada/*
-!ingesta/entrada/.gitkeep
 __pycache__/
 *.pyc
 
