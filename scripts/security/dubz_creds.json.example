@@ -1,0 +1,11 @@
+{
+  "POSTGRES_HOST": "postgres",
+  "POSTGRES_PORT": 5432,
+  "POSTGRES_DB": "centro_deportivo",
+  "POSTGRES_USER": "postgres",
+  "POSTGRES_PASSWORD": "cambia_esta_contrasena",
+  "REPORTING_USER": "reporting_user1",
+  "REPORTING_USER_PASSWORD": "cambia_esta_contrasena",
+  "APP_USER": "app_user1",
+  "APP_USER_PASSWORD": "cambia_esta_contrasena"
+}
