@@ -1,0 +1,3 @@
+id_producto,nombre,categoria,precio_unitario,stock_actual,stock_minimo,activo
+900001,Agua Carga 1L,AGUA,20.00,50,5,true
+900002,Electrolito Carga,ELECTROLITOS,35.00,40,5,true

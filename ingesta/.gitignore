@@ -1,0 +1,7 @@
+entrada/*
+!entrada/.gitkeep
+bitacora/*.tmp
+bitacora/carga_*.json
+__pycache__/
+*.pyc
+.env

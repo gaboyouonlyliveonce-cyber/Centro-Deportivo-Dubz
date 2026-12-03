@@ -1,0 +1,2 @@
+id_clase_horario,id_entrenamiento,dia_semana,hora_inicio,hora_fin,cupo_maximo,activo
+900001,900001,LUNES,06:00,07:00,12,true

@@ -1,0 +1,13 @@
+{
+  "fecha_inicio_utc": "2026-11-30T00:50:18.456016+00:00",
+  "fecha_fin_utc": "2026-11-30T00:50:18.473717+00:00",
+  "base_datos": "dubz_ingesta_test",
+  "simular": false,
+  "total_leidas": 0,
+  "total_insertadas": 0,
+  "total_rechazadas": 0,
+  "archivos": [],
+  "tablas": [],
+  "estado": "ERROR_ROLLBACK",
+  "error": "usuarios.password_hash no cumple formato bcrypt PostgreSQL ($2a$/$2b$/$2y$)"
+}

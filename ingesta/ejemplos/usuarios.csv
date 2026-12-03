@@ -1,0 +1,5 @@
+id_usuario,username,email,password_hash,rol,activo,creado_en
+900001,carga_admin,carga_admin@dubz.test,$2a$12$N47prtf8MmpVHCTP6VlpVetbkUS0WGdAmPHceMn.QrO7ft9Ixy6Ba,ADMIN,true,2026-11-29 10:00:00
+900002,carga_coach,carga_coach@dubz.test,$2a$12$615KrAbKRH5sdVryUZbveeEB98N66SuailnRIoTHcFzARlRHJ2Jl2,HEAD_COACH,true,2026-11-29 10:00:00
+900003,carga_cli1,carga_cli1@dubz.test,$2a$12$N47prtf8MmpVHCTP6VlpVetbkUS0WGdAmPHceMn.QrO7ft9Ixy6Ba,CLIENTE,true,2026-11-29 10:00:00
+900004,carga_cli2,carga_cli2@dubz.test,$2a$12$615KrAbKRH5sdVryUZbveeEB98N66SuailnRIoTHcFzARlRHJ2Jl2,CLIENTE,true,2026-11-29 10:00:00

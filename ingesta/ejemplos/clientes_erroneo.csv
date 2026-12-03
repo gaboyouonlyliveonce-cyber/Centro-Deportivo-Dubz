@@ -1,0 +1,2 @@
+id_cliente,id_usuario,nombre,apellido,telefono,altura_cm,peso_inicial_kg,fecha_registro,activo
+900099,900099,Error,Carga,5511110099,165.00,62.00,2026-11-01,true

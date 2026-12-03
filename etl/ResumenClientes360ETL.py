@@ -71,7 +71,6 @@ def armar_dimension(corte: Column):
         )
         return clientes.select(
             "id_cliente",
-            F.concat_ws(" ", "nombre", "apellido").alias("nombre_completo"),
             col_tel,
             "altura_cm",
             "peso_inicial_kg",
@@ -90,7 +89,7 @@ class ResumenClientes360ETL(BaseETL):
         col_tel = "telefono_enmascarado" if "telefono_enmascarado" in df_clientes.columns else "telefono"
         return {
             "clientes": df_clientes.select(
-                "id_cliente", "nombre", "apellido", col_tel, "altura_cm", "peso_inicial_kg", "fecha_registro", "activo"
+                "id_cliente", col_tel, "altura_cm", "peso_inicial_kg", "fecha_registro", "activo"
             ),
             "membresias": self.leer("membresias").select("id_cliente", "id_tipo_membresia", "fecha_fin", "estado"),
             "tipos": self.leer("tipos").select("id_tipo_membresia", "nombre_plan"),

@@ -1,0 +1,5 @@
+id_bloque,id_entrenamiento,tipo_bloque,orden_ejecucion,duracion_min,descripcion_ejercicios,equipamiento_requerido
+900001,900001,CALENTAMIENTO,1,10,Movilidad y trote suave,Tubo PVC
+900002,900001,FUERZA,2,20,Sentadilla 5x5,Rack
+900003,900001,AIRE,3,15,EMOM remo y cuerda,Remo
+900004,900001,WOD,4,15,AMRAP 15 min,Colchoneta
