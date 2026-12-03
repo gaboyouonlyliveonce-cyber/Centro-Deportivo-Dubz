@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 03_dcl_roles_seguridad.sql  -  Miscelánea III, Sección 1 (Seguridad)
 -- Se ejecuta con el usuario maestro (postgres) sobre la base del proyecto.
--- Es idempotente. Orden en initdb.d: después de 01 (esquema), 02 (seed) y 02b (tablespaces).
+-- Es idempotente. Orden en initdb.d: después de 01 (esquema), 02 (seed) y 02z (tablespaces).
 --
 -- PROBLEMAS DE SEGURIDAD DETECTADOS EN EL DISEÑO REAL (1.1)
 --   (1) Privilegios heredados del pseudo-rol PUBLIC: cualquier rol nuevo puede CONECTARSE a
@@ -77,14 +77,14 @@ $$;
 -- aleatorio irrecuperable (cada usuario deberá restablecer su contraseña con fn_hash_password).
 UPDATE usuarios
 SET password_hash = fn_hash_password(gen_random_uuid()::TEXT)
-WHERE password_hash !~ '^\$2[aby]\$[0-9]{2}\$';
+WHERE password_hash !~ '^\$2[aby]\$(1[2-9]|[2-9][0-9])\$';
 
 -- Desde ahora la base rechaza cualquier hash que no tenga formato bcrypt con sal
 DO $do$
 BEGIN
     IF NOT EXISTS (SELECT FROM pg_constraint WHERE conname = 'chk_password_hash_bcrypt') THEN
         ALTER TABLE usuarios ADD CONSTRAINT chk_password_hash_bcrypt
-            CHECK (password_hash ~ '^\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}$');
+            CHECK (password_hash ~ '^\$2[aby]\$(1[2-9]|[2-9][0-9])\$[./A-Za-z0-9]{53}$');
     END IF;
 END
 $do$;
@@ -211,6 +211,8 @@ GRANT CREATE ON SCHEMA public TO readwrite;                   -- readwrite puede
 -- Nivel 3: TABLAS y SECUENCIAS existentes
 GRANT SELECT                         ON ALL TABLES    IN SCHEMA public TO readonly;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES    IN SCHEMA public TO readwrite;
+GRANT SELECT ON clases_horarios, reservas_asistencias TO readonly;
+GRANT SELECT, INSERT, UPDATE, DELETE ON clases_horarios, reservas_asistencias TO readwrite;
 GRANT SELECT                         ON ALL SEQUENCES IN SCHEMA public TO readonly;
 GRANT USAGE, SELECT, UPDATE          ON ALL SEQUENCES IN SCHEMA public TO readwrite;
 GRANT EXECUTE ON FUNCTION fn_hash_password(TEXT), fn_verificar_password(TEXT, TEXT),
@@ -260,6 +262,8 @@ $do$;
 GRANT readonly  TO reporting_user1;
 GRANT readwrite TO app_user1;
 ALTER ROLE reporting_user1 SET statement_timeout = '30s';   -- evita consultas de reporting desbocadas
+-- Autorizado por el usuario el 2026-11-30 para las consultas de pg_stat_activity y pg_stat_database del panel operativo.
+GRANT pg_read_all_stats TO reporting_user1;
 
 -- CÓMO REVOCAR un rol a un usuario (y volver a darlo):
 --   REVOKE readonly FROM reporting_user1;      -- reporting_user1 pierde todo lo heredado de readonly
@@ -290,6 +294,8 @@ LEFT JOIN pg_roles r        ON r.oid = m.roleid
 WHERE u.rolname IN ('reporting_user1', 'app_user1')
 GROUP BY u.rolname, u.rolcanlogin
 ORDER BY u.rolname;
+
+SELECT pg_has_role('reporting_user1', 'pg_read_all_stats', 'MEMBER') AS reporting_puede_leer_estadisticas;
 
 -- 6.3 Roles de negocio intactos
 SELECT rolname AS rol_de_negocio, rolcanlogin AS puede_login
