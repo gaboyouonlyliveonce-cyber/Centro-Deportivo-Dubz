@@ -1,0 +1,3 @@
+id_consumo,id_cliente,id_producto,cantidad,precio_unitario_congelado,estado_pago,fecha_consumo,fecha_pago
+900001,900001,900001,2,20.00,PENDIENTE,2099-01-01 08:00:00,
+900002,900002,900002,1,35.00,PENDIENTE,2099-01-01 08:05:00,

@@ -1,0 +1,186 @@
+{
+  "fecha_inicio_utc": "2026-11-30T00:50:12.929254+00:00",
+  "fecha_fin_utc": "2026-11-30T00:50:13.230490+00:00",
+  "base_datos": "dubz_ingesta_test",
+  "simular": false,
+  "total_leidas": 23,
+  "total_insertadas": 0,
+  "total_rechazadas": 23,
+  "archivos": [
+    {
+      "tabla": "usuarios",
+      "archivo": "usuarios.csv",
+      "sha256": "6ecd2a3d85d7940ebb40b8ea2b19fef441a31714b83d758f2eceec2e270347a4",
+      "leidas": 4
+    },
+    {
+      "tabla": "clientes",
+      "archivo": "clientes.csv",
+      "sha256": "8d43b996f714b58577d790bc6b435d8084cd2a1f1760cd348e0b55ca28ffd710",
+      "leidas": 2
+    },
+    {
+      "tabla": "tipos_membresia",
+      "archivo": "tipos_membresia.csv",
+      "sha256": "84e3f5633020c640b5843e9894569b21bd9daaf5dc81b33d98bad3f29978fa9c",
+      "leidas": 1
+    },
+    {
+      "tabla": "membresias_clientes",
+      "archivo": "membresias_clientes.csv",
+      "sha256": "d24ed91d945b50fa325f188c4bcd578ff2a52eaeafc42eff6610dc4775a1c41d",
+      "leidas": 2
+    },
+    {
+      "tabla": "productos_recepcion",
+      "archivo": "productos_recepcion.csv",
+      "sha256": "fc832b2ebd26a20038965c5b8a2ab9f7d425c3d51aa3ac6ca5deeb350278bb8b",
+      "leidas": 2
+    },
+    {
+      "tabla": "entrenamientos",
+      "archivo": "entrenamientos.csv",
+      "sha256": "f68fae34b2ea1a7973eccc0d75dea5770f4f622efd292ddee6d570f571e2f57f",
+      "leidas": 1
+    },
+    {
+      "tabla": "bloques_entrenamiento",
+      "archivo": "bloques_entrenamiento.csv",
+      "sha256": "4e5a656b5fbf35dc4b04fc3b701cf0e29f9ec2f4e6a7e06155b110c3987b6beb",
+      "leidas": 4
+    },
+    {
+      "tabla": "clases_horarios",
+      "archivo": "clases_horarios.csv",
+      "sha256": "8cdaf2d39cc4359a79839c52c27ea1c609adcd0de16f0d2fb9a7f3fc292101ae",
+      "leidas": 1
+    },
+    {
+      "tabla": "historial_marcas_clientes",
+      "archivo": "historial_marcas_clientes.csv",
+      "sha256": "b637d76d803b493d9a5fc0122108d1fe925db9250927283563785a3889da59fb",
+      "leidas": 2
+    },
+    {
+      "tabla": "consumos_pendientes",
+      "archivo": "consumos_pendientes.csv",
+      "sha256": "1dbc10fb724ae99d6b4164b13041a42d39beffc8bf81f6285085f07d454fd697",
+      "leidas": 2
+    },
+    {
+      "tabla": "reservas_asistencias",
+      "archivo": "reservas_asistencias.csv",
+      "sha256": "a9017c53dbe9633911ecac50ccc588508aba19fadf1ef940759e09c0c01e1f0a",
+      "leidas": 2
+    }
+  ],
+  "tablas": [
+    {
+      "tabla": "usuarios",
+      "archivo": "usuarios.csv",
+      "read": 4,
+      "inserted": 0,
+      "rejected": 4,
+      "status": "ok"
+    },
+    {
+      "tabla": "clientes",
+      "archivo": "clientes.csv",
+      "read": 2,
+      "inserted": 0,
+      "rejected": 2,
+      "status": "ok"
+    },
+    {
+      "tabla": "tipos_membresia",
+      "archivo": "tipos_membresia.csv",
+      "read": 1,
+      "inserted": 0,
+      "rejected": 1,
+      "status": "ok"
+    },
+    {
+      "tabla": "membresias_clientes",
+      "archivo": "membresias_clientes.csv",
+      "read": 2,
+      "inserted": 0,
+      "rejected": 2,
+      "status": "ok"
+    },
+    {
+      "tabla": "productos_recepcion",
+      "archivo": "productos_recepcion.csv",
+      "read": 2,
+      "inserted": 0,
+      "rejected": 2,
+      "status": "ok"
+    },
+    {
+      "tabla": "entrenamientos",
+      "archivo": "entrenamientos.csv",
+      "read": 1,
+      "inserted": 0,
+      "rejected": 1,
+      "status": "ok"
+    },
+    {
+      "tabla": "bloques_entrenamiento",
+      "archivo": "bloques_entrenamiento.csv",
+      "read": 4,
+      "inserted": 0,
+      "rejected": 4,
+      "status": "ok"
+    },
+    {
+      "tabla": "clases_horarios",
+      "archivo": "clases_horarios.csv",
+      "read": 1,
+      "inserted": 0,
+      "rejected": 1,
+      "status": "ok"
+    },
+    {
+      "tabla": "historial_marcas_clientes",
+      "archivo": "historial_marcas_clientes.csv",
+      "read": 2,
+      "inserted": 0,
+      "rejected": 2,
+      "status": "ok"
+    },
+    {
+      "tabla": "consumos_pendientes",
+      "archivo": "consumos_pendientes.csv",
+      "read": 2,
+      "inserted": 0,
+      "rejected": 2,
+      "status": "ok"
+    },
+    {
+      "tabla": "reservas_asistencias",
+      "archivo": "reservas_asistencias.csv",
+      "read": 2,
+      "inserted": 0,
+      "rejected": 2,
+      "status": "ok"
+    }
+  ],
+  "estado": "COMMIT",
+  "secuencias_ajustadas": [
+    "public.usuarios_id_usuario_seq",
+    "public.clientes_id_cliente_seq",
+    "public.tipos_membresia_id_tipo_membresia_seq",
+    "public.membresias_clientes_id_membresia_seq",
+    "public.productos_recepcion_id_producto_seq",
+    "public.entrenamientos_id_entrenamiento_seq",
+    "public.bloques_entrenamiento_id_bloque_seq",
+    "public.clases_horarios_id_clase_horario_seq",
+    "public.historial_marcas_clientes_id_registro_seq",
+    "public.consumos_pendientes_id_consumo_seq",
+    "public.reservas_asistencias_id_reserva_seq"
+  ],
+  "post_carga": {
+    "analyze": "ejecutado en tablas de ingesta",
+    "recarga_grafo_documentada": "docker compose exec -T pyspark python /app/etl/load_neo4j.py (o script vigente de recarga Neo4j)",
+    "recarga_etl_documentada": "ejecutar pipeline ETL/Lakehouse según scripts/etl del proyecto para refrescar Parquet/Iceberg"
+  }
+}

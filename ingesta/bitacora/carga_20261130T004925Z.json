@@ -1,0 +1,35 @@
+{
+  "fecha_inicio_utc": "2026-11-30T00:49:25.258857+00:00",
+  "fecha_fin_utc": "2026-11-30T00:49:25.293129+00:00",
+  "base_datos": "dubz_ingesta_test",
+  "simular": false,
+  "total_leidas": 4,
+  "total_insertadas": 0,
+  "total_rechazadas": 4,
+  "archivos": [
+    {
+      "tabla": "usuarios",
+      "archivo": "usuarios.csv",
+      "sha256": "6ecd2a3d85d7940ebb40b8ea2b19fef441a31714b83d758f2eceec2e270347a4",
+      "leidas": 4
+    },
+    {
+      "tabla": "clientes",
+      "archivo": "clientes.csv",
+      "sha256": "8d43b996f714b58577d790bc6b435d8084cd2a1f1760cd348e0b55ca28ffd710",
+      "leidas": 2
+    }
+  ],
+  "tablas": [
+    {
+      "tabla": "usuarios",
+      "archivo": "usuarios.csv",
+      "read": 4,
+      "inserted": 0,
+      "rejected": 4,
+      "status": "ok"
+    }
+  ],
+  "estado": "ERROR_ROLLBACK",
+  "error": "clientes.csv línea 2: llave existente ('id_cliente',)=('900001',) con contenido distinto en columnas ['fecha_registro']"
+}

@@ -166,6 +166,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      network: host
     container_name: pyspark
     depends_on:
       postgres:
