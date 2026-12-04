@@ -239,7 +239,10 @@ GRANT  SELECT (id_usuario, username, rol, activo, creado_en) ON usuarios TO read
 REVOKE SELECT ON clientes FROM readonly;
 GRANT  SELECT (id_cliente, id_usuario, nombre, apellido, altura_cm, peso_inicial_kg, fecha_registro, activo)
        ON clientes TO readonly;
-REVOKE SELECT ON vw_estado_cuenta_recepcion, vw_recordatorios_membresia FROM readonly;  -- exponen teléfono
+GRANT SELECT ON vw_clientes_enmascarado, vw_usuarios_enmascarado,
+               vw_marcas_actuales_clientes, vw_entrenamiento_completo TO readonly;
+REVOKE ALL ON vw_estado_cuenta_recepcion, vw_recordatorios_membresia
+    FROM PUBLIC, readonly, readwrite;  -- exponen teléfono
 -- La bitácora de auditoría solo la lee el administrador; nadie la modifica
 REVOKE ALL ON auditoria_consumos FROM PUBLIC, readonly, readwrite;
 REVOKE ALL ON SEQUENCE auditoria_consumos_id_auditoria_seq FROM PUBLIC, readonly, readwrite;
