@@ -28,6 +28,8 @@ services:
   pgloader:
     image: dimitri/pgloader
     platform: linux/amd64
+    # Reintenta si PostgreSQL aún no acepta conexiones (arranque de initdb); no se reinicia si termina con código 0.
+    restart: on-failure:5
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,7 +46,7 @@ services:
       - -c
       - |
         test -f /data/creacion.load || exit 1
-        echo "Esperando 20 segundos a que Postgres arranke..."
+        echo "Esperando 20 segundos a que Postgres arranque..."
         sleep 20
         echo "Ejecutando pgloader."
         pgloader /data/creacion.load
