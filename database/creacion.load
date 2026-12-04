@@ -1,17 +1,131 @@
 /*
- * pgloader: alta masiva de clientes nuevos desde ./database/clientes_nuevos.csv
+ * database/creacion.load
  *
- * - Destino y credenciales vienen de las variables PGHOST/PGUSER/PGPASSWORD/PGDATABASE
- *   que docker-compose.yml pasa al servicio pgloader desde .env (no hay secretos aquí).
- * - El CSV se entrega solo con encabezado: pgloader termina bien con 0 filas.
- *   Para dar de alta clientes, agrega filas: nombre,apellido,altura_cm,peso_inicial_kg,telefono
- * - Requiere que el esquema (01_schema_centro_deportivo.sql) ya exista.
+ * Carga database/dubz_centro_deportivo.sqlite en el esquema YA creado por initdb.d (01, 02, 02z, 03, 04).
+ * Estrategia "staging + INSERT ... SELECT":
+ *   1. pgLoader copia las 12 tablas de SQLite al esquema temporal stg_sqlite (todo INTEGER->bigint, TEXT->text).
+ *   2. Un unico bloque DO (atomico: o entra todo o no entra nada) vacia las 12 tablas reales y las llena en el
+ *      orden de dependencias, convirtiendo tipos (boolean, date, timestamp, timestamptz, inet, numeric).
+ *   3. Se actualizan las secuencias, se reactivan los triggers y se elimina stg_sqlite.
+ * Por que NO "include drop, create tables" directo sobre public: borraria/recrearia las tablas reales y perderia
+ * CHECK, GENERATED (subtotal), triggers, vistas, GRANTs y el tablespace ts_dubz.
+ * Por que se vacian las tablas: 02_seed_datos.sql y 04_indices_optimizacion.sql (que genera 100,000 filas si la tabla
+ * tiene < 50,000) ya corrieron en initdb; los ids del SQLite colisionarian. Esto REEMPLAZA los datos de la base.
+ * Sin duplicar la carga masiva: tras la carga consumos_pendientes tiene 100,004 filas (>= 50,000), por lo que cualquier
+ * re-ejecucion de 04_indices_optimizacion.sql solo imprime "se reutilizan los datos actuales".
+ * subtotal es GENERATED ALWAYS en PostgreSQL: no se inserta; se compara contra el valor del SQLite y aborta si difiere.
+ * trg_antes_insertar_consumo (descuenta stock) y trg_auditoria_inmutable_truncate se desactivan SOLO durante la carga.
+ * Credenciales: PGHOST/PGUSER/PGPASSWORD/PGDATABASE del servicio pgloader (como creacion.load). Sin secretos aqui.
+ * Ejecutar con el usuario maestro (superusuario). Fecha de referencia de los datos: 2026-12-03.
  */
-LOAD CSV
-     FROM '/data/clientes_nuevos.csv'
-          HAVING FIELDS (nombre, apellido, altura_cm, peso_inicial_kg, telefono)
-     INTO postgresql:///centro_deportivo?clientes (nombre, apellido, altura_cm, peso_inicial_kg, telefono)
-     WITH skip header = 1,
-          fields terminated by ',',
-          fields optionally enclosed by '"'
-      SET client_encoding to 'utf8';
+LOAD DATABASE
+     FROM sqlite:///data/dubz_centro_deportivo.sqlite
+     INTO postgresql:///centro_deportivo
+
+ WITH include no drop, create tables, create no indexes, no foreign keys, reset no sequences,
+      workers = 4, concurrency = 1, batch rows = 20000
+
+  SET work_mem to '64MB', maintenance_work_mem to '256MB', client_encoding to 'utf8'
+
+ ALTER TABLE NAMES MATCHING ~/./ SET SCHEMA 'stg_sqlite'
+
+ BEFORE LOAD DO
+  $$ DROP SCHEMA IF EXISTS stg_sqlite CASCADE; $$,
+  $$ CREATE SCHEMA stg_sqlite; $$
+
+ AFTER LOAD DO
+  $$
+  DO $b$
+  DECLARE
+      t TEXT; n_stg BIGINT; n_real BIGINT; n_dif BIGINT;
+  BEGIN
+      -- Prerrequisitos: el esquema real debe existir (01 y 03 ya aplicados)
+      IF to_regclass('public.auditoria_consumos') IS NULL OR to_regclass('public.usuarios') IS NULL THEN
+          RAISE EXCEPTION 'Faltan las tablas reales: aplica 01_schema y 03_dcl antes de cargar el SQLite';
+      END IF;
+
+      IF EXISTS (SELECT 1 FROM public.usuarios WHERE username = 'admin_dubz') THEN
+          RAISE NOTICE 'Carga SQLite ya aplicada; se conservan los datos actuales';
+          DROP SCHEMA IF EXISTS stg_sqlite CASCADE;
+          RETURN;
+      END IF;
+
+      ALTER TABLE consumos_pendientes DISABLE TRIGGER trg_antes_insertar_consumo;
+      ALTER TABLE auditoria_consumos  DISABLE TRIGGER trg_auditoria_inmutable_truncate;
+
+      TRUNCATE usuarios, clientes, tipos_membresia, productos_recepcion, entrenamientos, historial_marcas_clientes,
+               membresias_clientes, consumos_pendientes, bloques_entrenamiento, clases_horarios,
+               reservas_asistencias, auditoria_consumos RESTART IDENTITY;
+
+        INSERT INTO usuarios (id_usuario, username, email, password_hash, rol, activo, creado_en)
+        SELECT id_usuario::int, username, email, password_hash, rol, activo <> 0, creado_en::timestamp
+        FROM stg_sqlite.usuarios ORDER BY 1;
+        INSERT INTO clientes (id_cliente, id_usuario, nombre, apellido, telefono, altura_cm, peso_inicial_kg, fecha_registro, activo)
+        SELECT id_cliente::int, id_usuario::int, nombre, apellido, telefono, altura_cm::numeric, peso_inicial_kg::numeric, fecha_registro::date, activo <> 0
+        FROM stg_sqlite.clientes ORDER BY 1;
+        INSERT INTO tipos_membresia (id_tipo_membresia, nombre_plan, duracion_dias, precio, descripcion)
+        SELECT id_tipo_membresia::int, nombre_plan, duracion_dias::int, precio::numeric, descripcion
+        FROM stg_sqlite.tipos_membresia ORDER BY 1;
+        INSERT INTO productos_recepcion (id_producto, nombre, categoria, precio_unitario, stock_actual, stock_minimo, activo)
+        SELECT id_producto::int, nombre, categoria, precio_unitario::numeric, stock_actual::int, stock_minimo::int, activo <> 0
+        FROM stg_sqlite.productos_recepcion ORDER BY 1;
+        INSERT INTO entrenamientos (id_entrenamiento, id_coach, fecha_sesion, titulo, duracion_objetivo_min, notas_coach, creado_en)
+        SELECT id_entrenamiento::int, id_coach::int, fecha_sesion::date, titulo, duracion_objetivo_min::int, notas_coach, creado_en::timestamp
+        FROM stg_sqlite.entrenamientos ORDER BY 1;
+        INSERT INTO historial_marcas_clientes (id_registro, id_cliente, fecha_medicion, peso_kg, max_reps_situps, max_reps_pushups, max_reps_pullups, observaciones)
+        SELECT id_registro::int, id_cliente::int, fecha_medicion::date, peso_kg::numeric, max_reps_situps::int, max_reps_pushups::int, max_reps_pullups::int, observaciones
+        FROM stg_sqlite.historial_marcas_clientes ORDER BY 1;
+        INSERT INTO membresias_clientes (id_membresia, id_cliente, id_tipo_membresia, fecha_inicio, fecha_fin, estado, recordatorio_enviado, fecha_ultimo_recordatorio)
+        SELECT id_membresia::int, id_cliente::int, id_tipo_membresia::int, fecha_inicio::date, fecha_fin::date, estado, recordatorio_enviado <> 0, fecha_ultimo_recordatorio::timestamp
+        FROM stg_sqlite.membresias_clientes ORDER BY 1;
+        INSERT INTO consumos_pendientes (id_consumo, id_cliente, id_producto, cantidad, precio_unitario_congelado, estado_pago, fecha_consumo, fecha_pago)
+        SELECT id_consumo::int, id_cliente::int, id_producto::int, cantidad::int, precio_unitario_congelado::numeric, estado_pago, fecha_consumo::timestamp, fecha_pago::timestamp
+        FROM stg_sqlite.consumos_pendientes ORDER BY 1;
+        INSERT INTO bloques_entrenamiento (id_bloque, id_entrenamiento, tipo_bloque, orden_ejecucion, duracion_min, descripcion_ejercicios, equipamiento_requerido)
+        SELECT id_bloque::int, id_entrenamiento::int, tipo_bloque, orden_ejecucion::int, duracion_min::int, descripcion_ejercicios, equipamiento_requerido
+        FROM stg_sqlite.bloques_entrenamiento ORDER BY 1;
+        INSERT INTO clases_horarios (id_clase_horario, id_entrenamiento, dia_semana, hora_inicio, hora_fin, cupo_maximo, activo)
+        SELECT id_clase_horario::int, id_entrenamiento::int, dia_semana, hora_inicio::time, hora_fin::time, cupo_maximo::int, activo <> 0
+        FROM stg_sqlite.clases_horarios ORDER BY 1;
+        INSERT INTO reservas_asistencias (id_reserva, id_clase_horario, id_cliente, fecha_clase, estado_asistencia, fecha_registro)
+        SELECT id_reserva::int, id_clase_horario::int, id_cliente::int, fecha_clase::date, estado_asistencia, fecha_registro::timestamp
+        FROM stg_sqlite.reservas_asistencias ORDER BY 1;
+        INSERT INTO auditoria_consumos (id_auditoria, id_consumo, id_cliente, subtotal, estado_anterior, estado_nuevo, es_condonacion, usuario_sesion, aplicacion, ip_cliente, fecha_evento)
+        SELECT id_auditoria, id_consumo::int, id_cliente::int, subtotal::numeric, estado_anterior, estado_nuevo, es_condonacion <> 0, usuario_sesion, aplicacion, NULLIF(ip_cliente, '')::inet, fecha_evento::timestamptz
+        FROM stg_sqlite.auditoria_consumos ORDER BY 1;
+
+      -- Control 1: mismas filas por tabla que en SQLite
+      FOREACH t IN ARRAY ARRAY['usuarios','clientes','tipos_membresia','productos_recepcion','entrenamientos',
+          'historial_marcas_clientes','membresias_clientes','consumos_pendientes','bloques_entrenamiento',
+          'clases_horarios','reservas_asistencias','auditoria_consumos'] LOOP
+          EXECUTE format('SELECT count(*) FROM stg_sqlite.%I', t) INTO n_stg;
+          EXECUTE format('SELECT count(*) FROM public.%I', t) INTO n_real;
+          IF n_stg <> n_real THEN RAISE EXCEPTION 'Conteo distinto en %: SQLite=% PostgreSQL=%', t, n_stg, n_real; END IF;
+      END LOOP;
+      -- Control 2: el subtotal GENERATED coincide con el subtotal calculado en SQLite
+      SELECT count(*) INTO n_dif FROM consumos_pendientes c JOIN stg_sqlite.consumos_pendientes s USING (id_consumo)
+      WHERE c.subtotal <> s.subtotal::numeric;
+      IF n_dif > 0 THEN RAISE EXCEPTION '% consumos con subtotal distinto al de SQLite', n_dif; END IF;
+
+      -- Secuencias SERIAL/BIGSERIAL (reset sequences de pgLoader no aplica a tablas ya existentes)
+      PERFORM setval(pg_get_serial_sequence('usuarios','id_usuario'), (SELECT max(id_usuario) FROM usuarios));
+      PERFORM setval(pg_get_serial_sequence('clientes','id_cliente'), (SELECT max(id_cliente) FROM clientes));
+      PERFORM setval(pg_get_serial_sequence('tipos_membresia','id_tipo_membresia'), (SELECT max(id_tipo_membresia) FROM tipos_membresia));
+      PERFORM setval(pg_get_serial_sequence('productos_recepcion','id_producto'), (SELECT max(id_producto) FROM productos_recepcion));
+      PERFORM setval(pg_get_serial_sequence('entrenamientos','id_entrenamiento'), (SELECT max(id_entrenamiento) FROM entrenamientos));
+      PERFORM setval(pg_get_serial_sequence('historial_marcas_clientes','id_registro'), (SELECT max(id_registro) FROM historial_marcas_clientes));
+      PERFORM setval(pg_get_serial_sequence('membresias_clientes','id_membresia'), (SELECT max(id_membresia) FROM membresias_clientes));
+      PERFORM setval(pg_get_serial_sequence('consumos_pendientes','id_consumo'), (SELECT max(id_consumo) FROM consumos_pendientes));
+      PERFORM setval(pg_get_serial_sequence('bloques_entrenamiento','id_bloque'), (SELECT max(id_bloque) FROM bloques_entrenamiento));
+      PERFORM setval(pg_get_serial_sequence('clases_horarios','id_clase_horario'), (SELECT max(id_clase_horario) FROM clases_horarios));
+      PERFORM setval(pg_get_serial_sequence('reservas_asistencias','id_reserva'), (SELECT max(id_reserva) FROM reservas_asistencias));
+      PERFORM setval(pg_get_serial_sequence('auditoria_consumos','id_auditoria'), (SELECT max(id_auditoria) FROM auditoria_consumos));
+
+      ALTER TABLE consumos_pendientes ENABLE TRIGGER trg_antes_insertar_consumo;
+      ALTER TABLE auditoria_consumos  ENABLE TRIGGER trg_auditoria_inmutable_truncate;
+      DROP SCHEMA stg_sqlite CASCADE;
+  END
+  $b$;
+  $$,
+  $$ ANALYZE; $$
+;
