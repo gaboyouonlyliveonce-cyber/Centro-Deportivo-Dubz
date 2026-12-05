@@ -1,0 +1,3 @@
+id_membresia,id_cliente,id_tipo_membresia,fecha_inicio,fecha_fin,estado,recordatorio_enviado,fecha_ultimo_recordatorio
+900001,900001,900001,2026-11-01,2026-12-01,ACTIVA,false,
+900002,900002,900001,2026-11-01,2026-12-01,ACTIVA,false,

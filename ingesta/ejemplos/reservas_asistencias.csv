@@ -1,0 +1,3 @@
+id_reserva,id_clase_horario,id_cliente,fecha_clase,estado_asistencia,fecha_registro
+900001,900001,900001,2099-01-01,RESERVADA,2099-01-01 05:00:00
+900002,900001,900002,2099-01-01,RESERVADA,2099-01-01 05:05:00

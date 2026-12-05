@@ -1,0 +1,2 @@
+id_usuario,username,email,password_hash,rol,activo,creado_en
+900099,bad_user,bad_user@dubz.test,plaintext-no-bcrypt,CLIENTE,true,2026-11-29 10:00:00

@@ -23,12 +23,12 @@ METRICAS = {  # columna de periodo -> alias de variación
 # ----------------------------------------------------------------- funciones puras
 def unir_clientes(historial: DataFrame, clientes: DataFrame) -> DataFrame:
     return historial.join(
-        clientes.select("id_cliente", "nombre", "apellido", "altura_cm"), "id_cliente"
+        clientes.select("id_cliente", "altura_cm"), "id_cliente"
     )
 
 
 def resumir_por_mes(df: DataFrame) -> DataFrame:
-    return df.groupBy("id_cliente", "nombre", "apellido", "altura_cm", fx.mes_de("fecha_medicion").alias("mes")).agg(
+    return df.groupBy("id_cliente", "altura_cm", fx.mes_de("fecha_medicion").alias("mes")).agg(
         F.count(F.lit(1)).alias("mediciones"),
         F.max_by("peso_kg", "fecha_medicion").alias("peso_fin_mes"),
         F.max("max_reps_situps").alias("max_situps"),
@@ -59,7 +59,7 @@ class ProgresoAtletasETL(BaseETL):
             "historial": self.leer("historial").select(
                 "id_cliente", "fecha_medicion", "peso_kg", "max_reps_situps", "max_reps_pushups", "max_reps_pullups"
             ),
-            "clientes": self.leer("clientes").select("id_cliente", "nombre", "apellido", "altura_cm", "peso_inicial_kg"),
+            "clientes": self.leer("clientes").select("id_cliente", "altura_cm", "peso_inicial_kg"),
         }
 
     def transformar(self, datos: Dict[str, DataFrame]) -> DataFrame:

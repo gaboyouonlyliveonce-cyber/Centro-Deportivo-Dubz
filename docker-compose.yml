@@ -8,11 +8,19 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+      REPORTING_USER_PASSWORD: ${REPORTING_USER_PASSWORD:?Defina REPORTING_USER_PASSWORD en .env}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?Defina APP_USER_PASSWORD en .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./tablespaces:/var/lib/postgresql/tablespaces/ts1
       # Scripts .sql ejecutados en orden alfabético SOLO al crear el volumen pgdata vacío
       - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
     restart: always
     networks:
       - gabo-dubz
@@ -20,8 +28,11 @@ services:
   pgloader:
     image: dimitri/pgloader
     platform: linux/amd64
+    # Reintenta si PostgreSQL aún no acepta conexiones (arranque de initdb); no se reinicia si termina con código 0.
+    restart: on-failure:5
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     volumes:
       - ./database:/data
     environment:
@@ -34,10 +45,27 @@ services:
       - bash
       - -c
       - |
+        test -f /data/creacion.load || exit 1
         echo "Esperando 20 segundos a que Postgres arranque..."
         sleep 20
         echo "Ejecutando pgloader."
         pgloader /data/creacion.load
+    networks:
+      - gabo-dubz
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: postgres-exporter
+    expose:
+      - "9187"
+    environment:
+      DATA_SOURCE_URI: "postgres:5432/${POSTGRES_DB}?sslmode=disable"
+      DATA_SOURCE_USER: ${POSTGRES_USER}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
     networks:
       - gabo-dubz
 
@@ -48,6 +76,10 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    depends_on:
+      postgres-exporter:
+        condition: service_started
+    restart: unless-stopped
     networks:
       - gabo-dubz
 
@@ -58,6 +90,11 @@ services:
       - "3000:3000"
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+    restart: unless-stopped
     networks:
       - gabo-dubz
 
@@ -68,7 +105,8 @@ services:
     ports:
       - "4005:4005"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       - ADMIN_NAME=${DATABASUS_NAME}
       - ADMIN_EMAIL=${DATABASUS_EMAIL}
@@ -97,13 +135,14 @@ services:
 
   stackport:
     image: davireis/stackport:latest
+    container_name: stackport
     ports:
       - "8080:8080"
     environment:
       - AWS_ENDPOINT_URL=http://ministack:4566
-      - AWS_REGION=us-east-1
-      - AWS_ACCESS_KEY_ID=test
-      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-test}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-test}
     restart: unless-stopped
     depends_on:
       ministack:
@@ -113,6 +152,7 @@ services:
 
   ministack:
     image: ministackorg/ministack:latest
+    container_name: ministack
     ports:
       - "4566:4566"
     healthcheck:
@@ -120,6 +160,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+    restart: unless-stopped
     networks:
       - gabo-dubz
 
@@ -127,20 +168,27 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      network: host
+    container_name: pyspark
     depends_on:
       postgres:
-        condition: service_started
+        condition: service_healthy
       ministack:
         condition: service_healthy
     volumes:
-      - ${PATH_JUPYTER}:/home/jovyan
+      - ${PATH_JUPYTER:-./notebooks}:/home/jovyan
       - ./etl:/app/etl
-      - ./data_lake:/home/jovyan/data_lake
+      - ./etl:/home/jovyan/etl
+      - ./ingesta:/app/ingesta
+      - ./database:/home/jovyan/database:ro
+      - ./neo4j:/app/neo4j:ro
       - ./data_lake:/app/data_lake
+      - ./data_lake:/home/jovyan/data_lake
     ports:
       - "8888:8888"
+      - "4040:4040"
     environment:
-      - JUPYTER_TOKEN=${JUPYTER_TOKEN}
+      - JUPYTER_TOKEN=${JUPYTER_TOKEN:?Defina JUPYTER_TOKEN en .env}
       # Conexión del ETL (parameters.json solo referencia estos nombres, nunca valores)
       - POSTGRES_HOST=${POSTGRES_HOST:-postgres}
       - POSTGRES_PORT=${POSTGRES_PORT:-5432}
@@ -148,9 +196,20 @@ services:
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_ETL_USER=${POSTGRES_ETL_USER:-reporting_user1}
-      - POSTGRES_ETL_PASSWORD=${POSTGRES_ETL_PASSWORD:-${POSTGRES_PASSWORD}}
+      - POSTGRES_ETL_PASSWORD=${POSTGRES_ETL_PASSWORD:?Defina POSTGRES_ETL_PASSWORD en .env}
       - POSTGRES_SSLMODE=${POSTGRES_SSLMODE:-prefer}
       - DATA_LAKE_LOCAL_PATH=${DATA_LAKE_LOCAL_PATH:-/home/jovyan/data_lake/curated}
+      - AWS_ENDPOINT_URL=${AWS_ENDPOINT_URL:-http://ministack:4566}
+      - S3_ENDPOINT=${S3_ENDPOINT:-http://ministack:4566}
+      - MINISTACK_HOST_ENDPOINT=${MINISTACK_HOST_ENDPOINT:-http://localhost:4566}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-test}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-test}
+      - LAKEHOUSE_BUCKET=${LAKEHOUSE_BUCKET:-lakehouse-centro-deportivo}
+      - NEO4J_URI=${NEO4J_URI:-bolt://neo4j:7687}
+      - NEO4J_USER=${NEO4J_USER}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD}
+    restart: unless-stopped
     networks:
       - gabo-dubz
 
